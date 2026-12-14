@@ -2,101 +2,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===============================================================
-    // Modelo de Datos Asumido
-    // ===============================================================
-    //
-    // Este archivo de reglas de seguridad asume las siguientes estructuras de datos:
-    //
-    // Colección: teachers
-    // ID del documento: {userId} (debe coincidir con request.auth.uid)
-    // Campos:
-    //   - courses: list (opcional, máx. 200 elementos) - Cursos del docente
-    //   - students: list (opcional, máx. 2000 elementos) - Estudiantes inscritos
-    //   - activities: list (opcional, máx. 5000 elementos) - Actividades evaluadas
-    //   - grades: list (opcional, máx. 20000 elementos) - Registros de calificaciones
-    //   - attendanceRecords: list (opcional, máx. 20000 elementos) - Registros de asistencia
-    //   - activeCourseId: string o null (opcional, máx. 128 caracteres) - ID del curso seleccionado actualmente
-    //   - activePeriodNumber: int (opcional, 1..12) - Período académico seleccionado actualmente
-    //   - academicYears: list (opcional, máx. 50 elementos) - Cadenas de años académicos disponibles
-    //   - closedYears: list (opcional, máx. 50 elementos) - Cadenas de años académicos cerrados en modo solo lectura
-    //   - updatedAt: string (opcional, fecha en formato ISO 8601, máx. 64 caracteres) - Marca de tiempo de la última sincronización
-    //
-    // ===============================================================
-
-    // ===============================================================
-    // Funciones Auxiliares
-    // ===============================================================
-
-    // Verifica si el usuario está autenticado
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    // Verifica si el usuario es propietario del recurso (para documentos de usuario)
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Valida que un valor sea una lista y cumpla con el límite de tamaño
-    function isValidList(listVal, maxSize) {
-      return listVal is list && listVal.size() <= maxSize;
-    }
-
-    // Valida el formato de cadena de fecha ISO 8601 (YYYY-MM-DDTHH:MM:SS...)
-    function isValidDateString(dateStr) {
-      return dateStr is string &&
-        dateStr.size() <= 64 &&
-        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
-    }
-
-    // Valida que el documento contenga únicamente los campos permitidos
-    function hasOnlyAllowedFields(data, fields) {
-      return data.keys().hasOnly(fields);
-    }
-
-    // ===============================================================
-    // Validadores de Dominio (Usados tanto en create como en update)
-    // ===============================================================
-
-    function isValidTeacherWorkspace(data) {
-      return hasOnlyAllowedFields(data, [
-          'courses',
-          'students',
-          'activities',
-          'grades',
-          'attendanceRecords',
-          'activeCourseId',
-          'activePeriodNumber',
-          'academicYears',
-          'closedYears',
-          'updatedAt'
-        ]) &&
-        (!('courses' in data) || isValidList(data.courses, 200)) &&
-        (!('students' in data) || isValidList(data.students, 2000)) &&
-        (!('activities' in data) || isValidList(data.activities, 5000)) &&
-        (!('grades' in data) || isValidList(data.grades, 20000)) &&
-        (!('attendanceRecords' in data) || isValidList(data.attendanceRecords, 20000)) &&
-        (!('activeCourseId' in data) || data.activeCourseId == null || (data.activeCourseId is string && data.activeCourseId.size() <= 128)) &&
-        (!('activePeriodNumber' in data) || (data.activePeriodNumber is int && data.activePeriodNumber >= 1 && data.activePeriodNumber <= 12)) &&
-        (!('academicYears' in data) || isValidList(data.academicYears, 50)) &&
-        (!('closedYears' in data) || isValidList(data.closedYears, 50)) &&
-        (!('updatedAt' in data) || isValidDateString(data.updatedAt));
-    }
-
-    // ===============================================================
-    // Reglas de Colecciones
-    // ===============================================================
-
-    // Espacio de trabajo aislado para el registro de calificaciones de cada docente
+    // Cada docente autenticado solo puede leer y escribir su propio documento
     match /teachers/{userId} {
-      allow read: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidTeacherWorkspace(request.resource.data);
-      allow update: if isOwner(userId) && isValidTeacherWorkspace(request.resource.data);
-      allow delete: if isOwner(userId);
+      allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 
-    // Denegar por defecto cualquier otra ruta
+    // Denegar por defecto el acceso a cualquier otra ruta
     match /{document=**} {
       allow read, write: if false;
     }

@@ -138,16 +138,29 @@ export function createEmptyAppState(): AppState {
   };
 }
 
-export async function saveUserDataToFirestore(uid: string, state: AppState): Promise<void> {
+export interface TeacherProfileInfo {
+  teacherName?: string;
+  teacherEmail?: string;
+}
+
+export async function saveUserDataToFirestore(
+  uid: string,
+  state: AppState,
+  profile?: TeacherProfileInfo
+): Promise<void> {
   const { db } = getOrInitFirebase();
   if (!db) return;
   const userDocRef = doc(db, 'teachers', uid);
   // Firestore rejects `undefined` properties; strip them cleanly
   const cleanState = JSON.parse(JSON.stringify(state));
-  await setDoc(userDocRef, {
+  const payload: Record<string, any> = {
     ...cleanState,
     updatedAt: new Date().toISOString(),
-  });
+  };
+  if (profile?.teacherName) payload.teacherName = profile.teacherName;
+  if (profile?.teacherEmail) payload.teacherEmail = profile.teacherEmail;
+
+  await setDoc(userDocRef, payload, { merge: true });
 }
 
 export async function loadUserDataFromFirestore(uid: string): Promise<AppState | null> {

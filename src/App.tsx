@@ -88,14 +88,20 @@ export function App() {
       setAuthUser(user);
       setIsAuthLoading(true);
       try {
+        const profileInfo = {
+          teacherName: user.displayName || user.email?.split('@')[0] || 'Docente',
+          teacherEmail: user.email || '',
+        };
         const cloudData = await loadUserDataFromFirestore(user.uid);
         if (!isMounted) return;
         if (cloudData) {
           setAppState(cloudData);
+          // Ensure teacherName & teacherEmail are recorded on existing teacher docs too
+          saveUserDataToFirestore(user.uid, cloudData, profileInfo).catch(() => {});
         } else {
           const empty = createEmptyAppState();
           setAppState(empty);
-          await saveUserDataToFirestore(user.uid, empty);
+          await saveUserDataToFirestore(user.uid, empty, profileInfo);
         }
         if (isMounted) setLoadedUid(user.uid);
       } catch (err) {
@@ -118,8 +124,12 @@ export function App() {
   // Debounced auto-save to Firestore for the logged-in teacher
   useEffect(() => {
     if (!authUser || loadedUid !== authUser.uid) return;
+    const profileInfo = {
+      teacherName: authUser.displayName || authUser.email?.split('@')[0] || 'Docente',
+      teacherEmail: authUser.email || '',
+    };
     const timer = setTimeout(() => {
-      saveUserDataToFirestore(authUser.uid, appState).catch((err) => {
+      saveUserDataToFirestore(authUser.uid, appState, profileInfo).catch((err) => {
         console.error('Error guardando datos en Firestore:', err);
       });
     }, 500);
