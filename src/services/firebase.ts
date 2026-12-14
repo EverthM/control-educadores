@@ -24,12 +24,12 @@ import {
 import { AppState, FirebaseCloudConfig } from '../types';
 
 export const DEFAULT_FIREBASE_CONFIG: FirebaseCloudConfig = {
-  apiKey: 'AIzaSyD-rH7tPg0o5Aab8zq1CrXjD7GqdZP5yq0',
-  authDomain: 'control-academico-educadores.firebaseapp.com',
-  projectId: 'control-academico-educadores',
-  storageBucket: 'control-academico-educadores.firebasestorage.app',
-  messagingSenderId: '617788304822',
-  appId: '1:617788304822:web:6ee24561412429f307a517',
+  apiKey: 'AIzaSyDGe7qwELr0SCUGkGefC6NcwZg0efKBe-k',
+  authDomain: 'control-academico-mep.firebaseapp.com',
+  projectId: 'control-academico-mep',
+  storageBucket: 'control-academico-mep.firebasestorage.app',
+  messagingSenderId: '538603884365',
+  appId: '1:538603884365:web:92e2811bd1c5326c353104',
 };
 
 let currentApp: FirebaseApp | null = null;
