@@ -13,12 +13,15 @@ import {
   Backpack,
   GraduationCap,
   LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import { Course, EducationLevel, getCourseLevel } from '../types';
 
 interface SemesterSelectorProps {
   teacherName?: string;
   onLogout?: () => void;
+  isAdmin?: boolean;
+  onOpenAdminDashboard?: () => void;
   selectedLevel: EducationLevel;
   onChangeLevel: (level: EducationLevel) => void;
   availableYears: string[];
@@ -34,6 +37,8 @@ interface SemesterSelectorProps {
 export const SemesterSelector: React.FC<SemesterSelectorProps> = ({
   teacherName = 'Docente',
   onLogout,
+  isAdmin = false,
+  onOpenAdminDashboard,
   selectedLevel,
   onChangeLevel,
   availableYears,
@@ -351,6 +356,32 @@ export const SemesterSelector: React.FC<SemesterSelectorProps> = ({
             </div>
             <ChevronRight className="w-5 h-5 text-amber-600 group-hover:translate-x-0.5 transition-transform shrink-0" />
           </button>
+
+          {isAdmin && onOpenAdminDashboard && (
+            <button
+              type="button"
+              onClick={onOpenAdminDashboard}
+              className="w-full mt-3 group flex items-center justify-between gap-4 p-4 rounded-2xl border-2 border-indigo-200/90 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 hover:border-indigo-400 hover:shadow-lg transition-all cursor-pointer text-left text-white"
+            >
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-300 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-extrabold text-sm flex flex-wrap items-center gap-2">
+                    <span>Panel de Dirección / Administrador</span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">
+                      Solo Lectura
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Supervisa el avance, calificaciones, asistencia y actas de todos los docentes.
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-indigo-300 group-hover:translate-x-0.5 transition-transform shrink-0" />
+            </button>
+          )}
         </div>
       </div>
     </div>

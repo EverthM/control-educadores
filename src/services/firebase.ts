@@ -19,6 +19,8 @@ import {
   doc,
   setDoc,
   getDoc,
+  collection,
+  getDocs,
   Firestore,
 } from 'firebase/firestore';
 import { AppState, FirebaseCloudConfig } from '../types';
@@ -163,36 +165,79 @@ export async function saveUserDataToFirestore(
   await setDoc(userDocRef, payload, { merge: true });
 }
 
+export interface AdminTeacherWorkspace {
+  uid: string;
+  teacherName: string;
+  teacherEmail: string;
+  updatedAt?: string;
+  state: AppState;
+}
+
+function normalizeFirestoreData(data: Record<string, any>): AppState {
+  const courses = Array.isArray(data.courses) ? data.courses : [];
+  const activities = Array.isArray(data.activities)
+    ? data.activities.filter((a: any) => a.categoryId !== 'cat-asistencia')
+    : [];
+  const grades = Array.isArray(data.grades)
+    ? data.grades.filter((g: any) => activities.some((a: any) => a.id === g.activityId))
+    : [];
+
+  const courseYears = courses.map((c: any) => c.academicYear || '2026');
+  const savedYears = Array.isArray(data.academicYears) ? data.academicYears : [];
+  const mergedYears = Array.from(new Set(['2026', ...courseYears, ...savedYears])).sort();
+
+  return {
+    courses,
+    students: Array.isArray(data.students) ? data.students : [],
+    activities,
+    grades,
+    attendanceRecords: Array.isArray(data.attendanceRecords) ? data.attendanceRecords : [],
+    activeCourseId: data.activeCourseId || (courses[0] ? courses[0].id : null),
+    activePeriodNumber: data.activePeriodNumber || 1,
+    academicYears: mergedYears,
+    closedYears: Array.isArray(data.closedYears) ? data.closedYears : [],
+  };
+}
+
 export async function loadUserDataFromFirestore(uid: string): Promise<AppState | null> {
   const { db } = getOrInitFirebase();
   if (!db) return null;
   const userDocRef = doc(db, 'teachers', uid);
   const snap = await getDoc(userDocRef);
   if (snap.exists()) {
-    const data = snap.data();
-    const courses = Array.isArray(data.courses) ? data.courses : [];
-    const activities = Array.isArray(data.activities)
-      ? data.activities.filter((a: any) => a.categoryId !== 'cat-asistencia')
-      : [];
-    const grades = Array.isArray(data.grades)
-      ? data.grades.filter((g: any) => activities.some((a: any) => a.id === g.activityId))
-      : [];
-
-    const courseYears = courses.map((c: any) => c.academicYear || '2026');
-    const savedYears = Array.isArray(data.academicYears) ? data.academicYears : [];
-    const mergedYears = Array.from(new Set(['2026', ...courseYears, ...savedYears])).sort();
-
-    return {
-      courses,
-      students: Array.isArray(data.students) ? data.students : [],
-      activities,
-      grades,
-      attendanceRecords: Array.isArray(data.attendanceRecords) ? data.attendanceRecords : [],
-      activeCourseId: data.activeCourseId || (courses[0] ? courses[0].id : null),
-      activePeriodNumber: data.activePeriodNumber || 1,
-      academicYears: mergedYears,
-      closedYears: Array.isArray(data.closedYears) ? data.closedYears : [],
-    };
+    return normalizeFirestoreData(snap.data());
   }
   return null;
+}
+
+export async function checkIsAdmin(uid: string): Promise<boolean> {
+  const { db } = getOrInitFirebase();
+  if (!db || !uid) return false;
+  try {
+    const adminDocRef = doc(db, 'admins', uid);
+    const snap = await getDoc(adminDocRef);
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function loadAllTeachersForAdmin(): Promise<AdminTeacherWorkspace[]> {
+  const { db } = getOrInitFirebase();
+  if (!db) return [];
+  const teachersRef = collection(db, 'teachers');
+  const snapshot = await getDocs(teachersRef);
+  return snapshot.docs.map((docSnap) => {
+    const data = docSnap.data();
+    return {
+      uid: docSnap.id,
+      teacherName:
+        typeof data.teacherName === 'string' && data.teacherName.trim()
+          ? data.teacherName.trim()
+          : data.teacherEmail?.split('@')[0] || 'Docente sin nombre',
+      teacherEmail: typeof data.teacherEmail === 'string' ? data.teacherEmail : '',
+      updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
+      state: normalizeFirestoreData(data),
+    };
+  });
 }

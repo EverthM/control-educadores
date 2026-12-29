@@ -22,6 +22,7 @@ interface AttendanceManagerProps {
   periodNumber?: number;
   readOnly?: boolean;
   onSaveAttendanceRecord: (record: AttendanceRecord) => void;
+  onSaveBulkAttendanceRecords?: (records: AttendanceRecord[]) => void;
   onDeleteAttendanceRecord?: (recordId: string) => void;
   onMarkAllPresent: (date: string) => void;
   onOpenFinalGrades: () => void;
@@ -34,6 +35,7 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   periodNumber = 1,
   readOnly = false,
   onSaveAttendanceRecord,
+  onSaveBulkAttendanceRecords,
   onDeleteAttendanceRecord,
   onMarkAllPresent,
   onOpenFinalGrades,
@@ -48,8 +50,19 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   const [modalNote, setModalNote] = useState<string>('');
   const [modalSavedAlert, setModalSavedAlert] = useState<boolean>(false);
 
+  // Bulk roll-call modal for taking attendance for the whole class at once
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState<boolean>(false);
+  const [bulkDate, setBulkDate] = useState<string>(getTodayDate());
+  const [bulkStatuses, setBulkStatuses] = useState<Record<string, AttendanceStatus>>({});
+
   // Filter attendance records by course AND current semester
-  const courseStudents = students.filter((s) => s.courseId === course.id);
+  const courseStudents = students
+    .filter((s) => s.courseId === course.id)
+    .sort((a, b) =>
+      `${a.lastName} ${a.firstName}`.toLowerCase().localeCompare(
+        `${b.lastName} ${b.firstName}`.toLowerCase()
+      )
+    );
   const courseAttendance = attendanceRecords.filter(
     (a) => a.courseId === course.id && (a.periodNumber ?? 1) === periodNumber
   );
@@ -150,6 +163,56 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
     }, 2000);
   };
 
+  // Open bulk roll-call modal (pre-filling existing records for date, or defaulting to 'present')
+  const loadBulkStatusesForDate = (targetDate: string) => {
+    const initial: Record<string, AttendanceStatus> = {};
+    for (const st of courseStudents) {
+      const existing = getRecordForStudent(st.id, targetDate);
+      initial[st.id] = existing ? existing.status : 'present';
+    }
+    setBulkStatuses(initial);
+  };
+
+  const handleOpenBulkModal = () => {
+    const today = getTodayDate();
+    setBulkDate(today);
+    loadBulkStatusesForDate(today);
+    setIsBulkModalOpen(true);
+  };
+
+  const handleBulkDateChange = (newDate: string) => {
+    setBulkDate(newDate);
+    loadBulkStatusesForDate(newDate);
+  };
+
+  const handleSetAllBulkStatus = (status: AttendanceStatus) => {
+    const updated: Record<string, AttendanceStatus> = {};
+    for (const st of courseStudents) {
+      updated[st.id] = status;
+    }
+    setBulkStatuses(updated);
+  };
+
+  const handleSaveBulkAttendance = () => {
+    const recordsToSave: AttendanceRecord[] = courseStudents.map((st) => ({
+      id: `att-${course.id}-${st.id}-${bulkDate}-p${periodNumber}`,
+      courseId: course.id,
+      studentId: st.id,
+      date: bulkDate,
+      status: bulkStatuses[st.id] || 'present',
+      periodNumber,
+    }));
+
+    if (onSaveBulkAttendanceRecords) {
+      onSaveBulkAttendanceRecords(recordsToSave);
+    } else {
+      for (const rec of recordsToSave) {
+        onSaveAttendanceRecord(rec);
+      }
+    }
+    setIsBulkModalOpen(false);
+  };
+
   // Calculate accumulated attendance stats per student
   const calculateStudentAttendanceStats = (studentId: string) => {
     const studentRecords = courseAttendance.filter((a) => a.studentId === studentId);
@@ -213,12 +276,23 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          {readOnly && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {readOnly ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
               <Lock className="w-3.5 h-3.5 text-amber-600" />
               Solo Lectura
             </span>
+          ) : (
+            courseStudents.length > 0 && (
+              <button
+                type="button"
+                onClick={handleOpenBulkModal}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer shrink-0"
+              >
+                <UserCheck className="w-4 h-4" />
+                Pasar Lista a Todos
+              </button>
+            )
           )}
           <button
             onClick={onOpenFinalGrades}
@@ -566,6 +640,191 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
               >
                 Guardar y Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: PASAR LISTA A TODOS LOS ESTUDIANTES */}
+      {isBulkModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-800">
+                    Pasar Lista a Todos • Sección {course.section}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Marca o ajusta la asistencia de cada estudiante y guarda todo en un solo clic.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsBulkModalOpen(false)}
+                className="w-8 h-8 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-600 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Date & Quick Actions */}
+            <div className="px-6 py-4 border-b border-slate-100 bg-white space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-slate-700">📅 Fecha:</span>
+                  <input
+                    type="date"
+                    value={bulkDate}
+                    onChange={(e) => handleBulkDateChange(e.target.value)}
+                    className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-800 focus:border-indigo-500 outline-none shadow-2xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleBulkDateChange(getTodayDate())}
+                    className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-colors cursor-pointer"
+                  >
+                    Hoy
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleSetAllBulkStatus('present')}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Marcar todos Presentes
+                </button>
+              </div>
+
+              {/* Live summary badges */}
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Presentes: {courseStudents.filter((s) => (bulkStatuses[s.id] || 'present') === 'present').length}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                  Ausentes: {courseStudents.filter((s) => bulkStatuses[s.id] === 'absent').length}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                  Tardías: {courseStudents.filter((s) => bulkStatuses[s.id] === 'late').length}
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                  Justificadas: {courseStudents.filter((s) => bulkStatuses[s.id] === 'excused').length}
+                </span>
+              </div>
+            </div>
+
+            {/* Scrollable Student List with Quick Check Buttons */}
+            <div className="flex-1 overflow-y-auto divide-y divide-slate-100 px-6">
+              {courseStudents.map((st, idx) => {
+                const currentStatus = bulkStatuses[st.id] || 'present';
+                return (
+                  <div
+                    key={st.id}
+                    className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xs font-mono text-slate-400 w-6 text-right shrink-0">
+                        {idx + 1}.
+                      </span>
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-800 text-xs sm:text-sm truncate">
+                          {st.lastName ? `${st.lastName}, ` : ''}{st.firstName}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono">{st.code || '—'}</div>
+                      </div>
+                    </div>
+
+                    {/* 4 Status Check Buttons */}
+                    <div className="grid grid-cols-4 gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkStatuses((prev) => ({ ...prev, [st.id]: 'present' }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          currentStatus === 'present'
+                            ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50 hover:text-emerald-700'
+                        }`}
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Presente</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkStatuses((prev) => ({ ...prev, [st.id]: 'absent' }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          currentStatus === 'absent'
+                            ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-rose-50 hover:text-rose-700'
+                        }`}
+                      >
+                        <XCircle className="w-3 h-3" />
+                        <span>Ausente</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkStatuses((prev) => ({ ...prev, [st.id]: 'late' }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          currentStatus === 'late'
+                            ? 'bg-amber-500 text-white border-amber-500 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50 hover:text-amber-700'
+                        }`}
+                      >
+                        <Clock className="w-3 h-3" />
+                        <span>Tardía</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBulkStatuses((prev) => ({ ...prev, [st.id]: 'excused' }))
+                        }
+                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                          currentStatus === 'excused'
+                            ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-blue-50 hover:text-blue-700'
+                        }`}
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>Justif.</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setIsBulkModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveBulkAttendance}
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4" />
+                Guardar Lista ({courseStudents.length} alumnos)
               </button>
             </div>
           </div>

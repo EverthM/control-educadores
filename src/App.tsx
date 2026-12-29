@@ -30,6 +30,7 @@ import { ActivityModal } from './components/ActivityModal';
 import { StudentDetailModal } from './components/StudentDetailModal';
 import { SemesterSelector } from './components/SemesterSelector';
 import { AnnualReportsView } from './components/AnnualReportsView';
+import { AdminDashboard } from './components/AdminDashboard';
 import { ArrowLeft, FileEdit, CalendarCheck, Award, Users, TrendingUp, Lock, Loader2, School } from 'lucide-react';
 
 export function App() {
@@ -53,6 +54,7 @@ export function App() {
   const [selectedYear, setSelectedYear] = useState<string>('2026');
   const [selectedSemester, setSelectedSemester] = useState<1 | 2 | null>(null);
   const [isAnnualReportsOpen, setIsAnnualReportsOpen] = useState(false);
+  const [isAdminDashboardOpen, setIsAdminDashboardOpen] = useState(false);
 
   const handleChangeLevel = (level: EducationLevel) => {
     setSelectedLevel(level);
@@ -80,6 +82,7 @@ export function App() {
         setAppState(createEmptyAppState());
         setSelectedSemester(null);
         setIsAnnualReportsOpen(false);
+        setIsAdminDashboardOpen(false);
         setActiveView('dashboard');
         setIsAuthLoading(false);
         return;
@@ -401,6 +404,30 @@ export function App() {
     }));
   };
 
+  const handleSaveBulkAttendanceRecords = (records: AttendanceRecord[]) => {
+    if (isSelectedYearClosed || records.length === 0) return;
+    setAppState((prev) => {
+      const updated = [...prev.attendanceRecords];
+      for (const rec of records) {
+        const pNum = rec.periodNumber ?? prev.activePeriodNumber;
+        const recWithPeriod: AttendanceRecord = { ...rec, periodNumber: pNum };
+        const idx = updated.findIndex(
+          (r) =>
+            r.courseId === rec.courseId &&
+            r.studentId === rec.studentId &&
+            r.date === rec.date &&
+            (r.periodNumber ?? 1) === pNum
+        );
+        if (idx >= 0) {
+          updated[idx] = recWithPeriod;
+        } else {
+          updated.push(recWithPeriod);
+        }
+      }
+      return { ...prev, attendanceRecords: updated };
+    });
+  };
+
   const handleMarkAllPresent = (date: string) => {
     if (isSelectedYearClosed || !activeCourse) return;
     const courseStudents = appState.students.filter((s) => s.courseId === activeCourse.id);
@@ -441,8 +468,21 @@ export function App() {
     );
   }
 
+  if (isAdminDashboardOpen) {
+    return (
+      <AdminDashboard
+        adminName={authUser ? teacherName : 'Dirección / Administrador'}
+        onBackToStart={() => setIsAdminDashboardOpen(false)}
+      />
+    );
+  }
+
   if (!authUser) {
-    return <AuthScreen />;
+    return (
+      <AuthScreen
+        onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
+      />
+    );
   }
 
   return (
@@ -468,6 +508,8 @@ export function App() {
         <SemesterSelector
           teacherName={teacherName}
           onLogout={handleLogout}
+          isAdmin={true}
+          onOpenAdminDashboard={() => setIsAdminDashboardOpen(true)}
           selectedLevel={selectedLevel}
           onChangeLevel={handleChangeLevel}
           availableYears={availableYears}
@@ -674,6 +716,7 @@ export function App() {
             periodNumber={appState.activePeriodNumber}
             readOnly={isSelectedYearClosed}
             onSaveAttendanceRecord={handleSaveAttendanceRecord}
+            onSaveBulkAttendanceRecords={handleSaveBulkAttendanceRecords}
             onDeleteAttendanceRecord={handleDeleteAttendanceRecord}
             onMarkAllPresent={handleMarkAllPresent}
             onOpenFinalGrades={() => setActiveView('finalGrades')}

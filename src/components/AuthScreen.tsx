@@ -9,6 +9,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   loginWithEmail,
@@ -17,7 +18,13 @@ import {
   resetPasswordEmail,
 } from '../services/firebase';
 
-export const AuthScreen: React.FC = () => {
+interface AuthScreenProps {
+  onOpenAdminDashboard?: () => void;
+}
+
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  onOpenAdminDashboard,
+}) => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -298,6 +305,19 @@ export const AuthScreen: React.FC = () => {
         <p className="text-[11px] text-center text-slate-400 leading-relaxed pt-1">
           Cada docente tiene su espacio privado y seguro en la nube. Tus secciones y notas solo son visibles para tu cuenta.
         </p>
+
+        {onOpenAdminDashboard && (
+          <div className="pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={onOpenAdminDashboard}
+              className="w-full py-2.5 px-4 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-slate-900 hover:text-white hover:border-slate-900 text-slate-700 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <ShieldCheck className="w-4 h-4 text-indigo-600" />
+              <span>Panel de Dirección / Administrador (Solo Lectura)</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
