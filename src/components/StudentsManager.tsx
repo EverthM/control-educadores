@@ -296,7 +296,7 @@ export const StudentsManager: React.FC<StudentsManagerProps> = ({
             <span>Modalidad: <strong>{course.modality || 'Presencial'}</strong></span>
             <span>•</span>
             <span>
-              Evaluación: Asistencia {course.weights.asistencia}%, Cotidiano {course.weights.cotidiano}%, Pruebas {course.weights.pruebas}%, Tareas {course.weights.tareas}%
+              Evaluación: Asistencia {course.weights.asistencia}%, Cotidiano {course.weights.cotidiano}%, Pruebas {course.weights.pruebas}%, Tareas {course.weights.tareas}%{(course.weights.proyecto || 0) > 0 ? `, Proyecto ${course.weights.proyecto}%` : ''}
             </span>
             <span>•</span>
             <span>Total alumnos: <strong>{courseStudents.length}</strong></span>

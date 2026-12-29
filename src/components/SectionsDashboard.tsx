@@ -449,9 +449,16 @@ export const SectionsDashboard: React.FC<SectionsDashboardProps> = ({
                       className="bg-amber-500 h-full"
                       title={`Tareas: ${c.weights.tareas}%`}
                     />
+                    {(c.weights.proyecto || 0) > 0 && (
+                      <div
+                        style={{ width: `${c.weights.proyecto}%` }}
+                        className="bg-violet-600 h-full"
+                        title={`Proyecto: ${c.weights.proyecto}%`}
+                      />
+                    )}
                   </div>
 
-                  {/* 4 Badges */}
+                  {/* Badges */}
                   <div className="grid grid-cols-2 gap-1 text-[11px]">
                     <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200/60 font-semibold truncate">
                       Asistencia: <strong>{c.weights.asistencia}%</strong>
@@ -465,6 +472,11 @@ export const SectionsDashboard: React.FC<SectionsDashboardProps> = ({
                     <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200/60 font-semibold truncate">
                       Tareas: <strong>{c.weights.tareas}%</strong>
                     </span>
+                    {(c.weights.proyecto || 0) > 0 && (
+                      <span className="col-span-2 px-1.5 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200/60 font-semibold truncate">
+                        Proyecto: <strong>{c.weights.proyecto}%</strong>
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

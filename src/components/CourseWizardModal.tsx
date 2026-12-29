@@ -110,12 +110,13 @@ export const CourseWizardModal: React.FC<CourseWizardModalProps> = ({
     }
   }, [defaultSemester, defaultAcademicYear, defaultLevel, isOpen]);
 
-  // Mandatory Evaluation Fields: Asistencia, Cotidiano, Pruebas, Tareas
+  // Evaluation Fields: Asistencia, Cotidiano, Pruebas, Tareas, Proyecto (opcional 0%)
   const [weights, setWeights] = useState<SectionEvaluationWeights>({
     asistencia: 10,
     cotidiano: 40,
     pruebas: 30,
     tareas: 20,
+    proyecto: 0,
   });
 
   if (!isOpen) return null;
@@ -124,7 +125,8 @@ export const CourseWizardModal: React.FC<CourseWizardModalProps> = ({
     (Number(weights.asistencia) || 0) +
     (Number(weights.cotidiano) || 0) +
     (Number(weights.pruebas) || 0) +
-    (Number(weights.tareas) || 0);
+    (Number(weights.tareas) || 0) +
+    (Number(weights.proyecto) || 0);
 
   const isDistributionValid = totalWeight === 100;
   const gradeNum = parseInt(grade.replace(/\D/g, '')) || 7;
@@ -179,6 +181,7 @@ export const CourseWizardModal: React.FC<CourseWizardModalProps> = ({
         cotidiano: Number(weights.cotidiano) || 0,
         pruebas: Number(weights.pruebas) || 0,
         tareas: Number(weights.tareas) || 0,
+        proyecto: Number(weights.proyecto) || 0,
       },
       passingScore: Number(passingScore) || 65,
       academicYear: academicYear.trim(),
@@ -460,10 +463,15 @@ export const CourseWizardModal: React.FC<CourseWizardModalProps> = ({
                 className="bg-amber-500 h-full transition-all"
                 title={`Tareas: ${weights.tareas}%`}
               />
+              <div
+                style={{ width: `${weights.proyecto || 0}%` }}
+                className="bg-violet-600 h-full transition-all"
+                title={`Proyecto: ${weights.proyecto || 0}%`}
+              />
             </div>
 
-            {/* 4 Fields Grid: Asistencia, Cotidiano, Pruebas, Tareas */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            {/* 5 Fields Grid: Asistencia, Cotidiano, Pruebas, Tareas, Proyecto */}
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
               {/* Asistencia */}
               <div className="p-2.5 rounded-xl border border-emerald-200 bg-white shadow-2xs">
                 <div className="text-[11px] font-bold text-emerald-700 flex items-center justify-between mb-1">
@@ -535,6 +543,25 @@ export const CourseWizardModal: React.FC<CourseWizardModalProps> = ({
                     value={weights.tareas}
                     onChange={(e) => handleWeightChange('tareas', e.target.value)}
                     className="w-full px-2 py-1 text-sm font-bold text-right pr-6 border border-slate-200 rounded-lg outline-none focus:border-amber-500"
+                  />
+                  <span className="absolute right-2 top-1.5 text-xs text-slate-400 font-bold">%</span>
+                </div>
+              </div>
+
+              {/* Proyecto */}
+              <div className="p-2.5 rounded-xl border border-violet-200 bg-white shadow-2xs col-span-2 sm:col-span-1">
+                <div className="text-[11px] font-bold text-violet-700 flex items-center justify-between mb-1">
+                  <span>Proyecto</span>
+                  <span className="w-2 h-2 rounded-full bg-violet-600" />
+                </div>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={weights.proyecto ?? 0}
+                    onChange={(e) => handleWeightChange('proyecto', e.target.value)}
+                    className="w-full px-2 py-1 text-sm font-bold text-right pr-6 border border-slate-200 rounded-lg outline-none focus:border-violet-500"
                   />
                   <span className="absolute right-2 top-1.5 text-xs text-slate-400 font-bold">%</span>
                 </div>

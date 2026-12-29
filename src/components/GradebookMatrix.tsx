@@ -147,7 +147,7 @@ export const GradebookMatrix: React.FC<GradebookMatrixProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-slate-500">
-            <span>Califica aquí las tareas, trabajos cotidianos y pruebas de la sección.</span>
+            <span>Califica aquí las tareas, trabajos cotidianos, pruebas y proyectos de la sección.</span>
             <span>•</span>
             <button
               onClick={onOpenFinalGrades}

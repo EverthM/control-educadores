@@ -1,5 +1,5 @@
 export interface EvaluationCategory {
-  id: 'cat-asistencia' | 'cat-cotidiano' | 'cat-pruebas' | 'cat-tareas' | string;
+  id: 'cat-asistencia' | 'cat-cotidiano' | 'cat-pruebas' | 'cat-tareas' | 'cat-proyecto' | string;
   name: string;
   weight: number; // Porcentaje
   color: string;
@@ -15,6 +15,7 @@ export interface SectionEvaluationWeights {
   cotidiano: number;  // %
   pruebas: number;    // %
   tareas: number;     // %
+  proyecto?: number;  // % (opcional, para materias que evalúan proyecto)
 }
 
 export interface Course {
@@ -115,7 +116,7 @@ export interface AppState {
 }
 
 export function buildCategoriesFromWeights(weights: SectionEvaluationWeights): EvaluationCategory[] {
-  return [
+  const categories: EvaluationCategory[] = [
     {
       id: 'cat-asistencia',
       name: 'Asistencia',
@@ -145,4 +146,16 @@ export function buildCategoriesFromWeights(weights: SectionEvaluationWeights): E
       description: 'Tareas cortas y refuerzo para la casa',
     },
   ];
+
+  if ((Number(weights.proyecto) || 0) > 0) {
+    categories.push({
+      id: 'cat-proyecto',
+      name: 'Proyecto',
+      weight: Number(weights.proyecto) || 0,
+      color: '#7c3aed', // Violet
+      description: 'Proyecto de investigación, maqueta o trabajo final',
+    });
+  }
+
+  return categories;
 }

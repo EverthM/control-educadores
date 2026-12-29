@@ -183,7 +183,7 @@ export const CourseReports: React.FC<CourseReportsProps> = ({
         <div className="mb-4 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs print:hidden">
           <span className="font-bold text-slate-700">Distribución de Evaluación Aplicada: </span>
           <span className="text-slate-600">
-            Asistencia: {course.weights.asistencia}% • Cotidiano: {course.weights.cotidiano}% • Pruebas: {course.weights.pruebas}% • Tareas: {course.weights.tareas}% (Total 100% | Mínimo para aprobar: {course.passingScore} pts)
+            Asistencia: {course.weights.asistencia}% • Cotidiano: {course.weights.cotidiano}% • Pruebas: {course.weights.pruebas}% • Tareas: {course.weights.tareas}%{(course.weights.proyecto || 0) > 0 ? ` • Proyecto: ${course.weights.proyecto}%` : ''} (Total 100% | Mínimo para aprobar: {course.passingScore} pts)
           </span>
         </div>
 

@@ -67,6 +67,7 @@ export const FinalGradesSummary: React.FC<FinalGradesSummaryProps> = ({
   });
 
   const periodLabel = `${periodNumber}° Semestre`;
+  const hasProyecto = (course.weights.proyecto || 0) > 0;
 
   return (
     <div className="space-y-6">
@@ -197,6 +198,13 @@ export const FinalGradesSummary: React.FC<FinalGradesSummaryProps> = ({
                   <div className="text-[11px] font-black text-amber-600">{course.weights.tareas}%</div>
                 </th>
 
+                {hasProyecto && (
+                  <th className="py-3 px-3 text-center bg-violet-50/50 border-r border-violet-100">
+                    <div className="text-violet-800">Proyecto</div>
+                    <div className="text-[11px] font-black text-violet-600">{course.weights.proyecto}%</div>
+                  </th>
+                )}
+
                 <th className="py-3 px-4 text-center bg-indigo-50 border-r border-indigo-100">
                   <div className="text-indigo-900 font-black">Nota Final</div>
                   <div className="text-[11px] font-black text-indigo-700">100 Pts</div>
@@ -210,7 +218,7 @@ export const FinalGradesSummary: React.FC<FinalGradesSummaryProps> = ({
             <tbody className="divide-y divide-slate-100">
               {sortedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-sm text-slate-400">
+                  <td colSpan={hasProyecto ? 10 : 9} className="py-12 text-center text-sm text-slate-400">
                     No hay estudiantes en esta sección.
                   </td>
                 </tr>
@@ -224,6 +232,7 @@ export const FinalGradesSummary: React.FC<FinalGradesSummaryProps> = ({
                   const cotidCat = summary.categories.find((c) => c.category.id === 'cat-cotidiano');
                   const pruebCat = summary.categories.find((c) => c.category.id === 'cat-pruebas');
                   const tareaCat = summary.categories.find((c) => c.category.id === 'cat-tareas');
+                  const proyCat = summary.categories.find((c) => c.category.id === 'cat-proyecto');
 
                   return (
                     <tr key={st.id} className="hover:bg-indigo-50/30 transition-colors">
@@ -263,6 +272,14 @@ export const FinalGradesSummary: React.FC<FinalGradesSummaryProps> = ({
                         <span>{tareaCat?.weightedContribution ?? 0}</span>
                         <span className="text-[10px] text-slate-400 font-normal"> / {course.weights.tareas}%</span>
                       </td>
+
+                      {/* Proyecto */}
+                      {hasProyecto && (
+                        <td className="py-3 px-3 text-center bg-violet-50/20 border-r border-slate-100 font-bold text-slate-800">
+                          <span>{proyCat?.weightedContribution ?? 0}</span>
+                          <span className="text-[10px] text-slate-400 font-normal"> / {course.weights.proyecto}%</span>
+                        </td>
+                      )}
 
                       {/* NOTA FINAL */}
                       <td className="py-3 px-4 text-center bg-indigo-50/40 border-r border-indigo-100">

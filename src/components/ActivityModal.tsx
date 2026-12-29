@@ -193,7 +193,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
                 ¡Evaluaciones Completas en este Periodo!
               </h4>
               <p className="text-xs text-slate-500 mt-2 max-w-sm mx-auto leading-relaxed">
-                Todas las categorías de evaluación (Cotidiano, Pruebas y Tareas) ya tienen el <strong>100%</strong> de su porcentaje asignado. No se pueden agregar más actividades.
+                Todas las categorías de evaluación ya tienen el <strong>100%</strong> de su porcentaje asignado. No se pueden agregar más actividades.
               </p>
               <p className="text-xs text-indigo-600 font-semibold mt-2">
                 Si deseas agregar otra actividad, primero edita o elimina una existente para liberar porcentaje.
@@ -240,7 +240,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
                 <span>Componente de Evaluación <span className="text-rose-500">*</span></span>
                 <span className="text-[10px] text-slate-400 font-normal lowercase">(asistencia se califica automáticamente)</span>
               </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className={`grid grid-cols-1 gap-2 ${evaluableCategories.length >= 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                 {evaluableCategories.map((c) => {
                   const isSelected = categoryId === c.id;
                   const { assigned, remaining, isComplete } = getCatUsage(c.id, c.weight);
