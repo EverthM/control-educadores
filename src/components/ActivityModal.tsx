@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, EvaluationCategory } from '../types';
+import { getLocalTodayDate } from '../utils/dateUtils';
 import { Calendar, Check, Award, Percent, AlertCircle, Lock, AlertTriangle } from 'lucide-react';
 
 interface ActivityModalProps {
@@ -70,7 +71,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
     return remaining > 0 ? Math.min(10, remaining) : 10;
   });
   const [maxScore, setMaxScore] = useState<number>(initialActivity ? initialActivity.maxScore : 100);
-  const [date, setDate] = useState(initialActivity?.date || new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(initialActivity?.date || getLocalTodayDate());
   const [description, setDescription] = useState(initialActivity?.description || '');
   const [errorMessage, setErrorMessage] = useState<string>('');
 
@@ -82,7 +83,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
         setCategoryId(initialActivity.categoryId);
         setPercentageValue(initialActivity.percentageValue);
         setMaxScore(initialActivity.maxScore);
-        setDate(initialActivity.date || new Date().toISOString().split('T')[0]);
+        setDate(initialActivity.date || getLocalTodayDate());
         setDescription(initialActivity.description || '');
       } else {
         const initCatId = getInitialCategoryId();
@@ -94,7 +95,7 @@ export const ActivityModal: React.FC<ActivityModalProps> = ({
           setPercentageValue(remaining > 0 ? Math.min(10, remaining) : 0);
         }
         setMaxScore(100);
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(getLocalTodayDate());
         setDescription('');
       }
       setErrorMessage('');

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Course, Student, AttendanceRecord, AttendanceStatus } from '../types';
+import { getLocalTodayDate } from '../utils/dateUtils';
 import {
   Calendar,
   CheckCircle2,
@@ -37,8 +38,8 @@ export const AttendanceManager: React.FC<AttendanceManagerProps> = ({
   onMarkAllPresent,
   onOpenFinalGrades,
 }) => {
-  // Get today in YYYY-MM-DD
-  const getTodayDate = () => new Date().toISOString().split('T')[0];
+  // Get today in local YYYY-MM-DD
+  const getTodayDate = () => getLocalTodayDate();
 
   // Student modal for taking individual attendance
   const [modalStudent, setModalStudent] = useState<Student | null>(null);
